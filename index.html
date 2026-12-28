@@ -70,7 +70,7 @@
     input[type="text"], input[type="number"], select {
       height: 36px; border: 1.5px solid #bae6fd; border-radius: 8px;
       padding: 0 9px; font-size: 13px; font-weight: 700;
-      background: #fff; flex: 1; min-width: 100px;
+      background: #fff; flex: 1; min-width: 84px;
     }
     button {
       height: 36px; padding: 0 12px; border: none; border-radius: 8px;
@@ -82,12 +82,13 @@
     button.success { background: #16a34a; }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
     .photo-preview {
-      width: 40px; height: 40px; border-radius: 50%;
-      object-fit: cover; border: 2px solid #0284c7; background: #e2e8f0;
+      width: 44px; height: 44px; border-radius: 50%;
+      object-fit: contain; border: 2px solid #0284c7;
+      background: repeating-conic-gradient(#cbd5e1 0% 25%, #f8fafc 0% 50%) 50% / 10px 10px;
     }
     .roster {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
       gap: 6px;
     }
     .player-card {
@@ -95,7 +96,7 @@
       padding: 5px 8px; display: flex; align-items: center; gap: 6px;
       font-size: 11.5px; font-weight: 800;
     }
-    .player-card img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+    .player-card img { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
     .lane-num {
       display: inline-flex; align-items: center; justify-content: center;
       width: 20px; height: 20px; border-radius: 5px;
@@ -108,7 +109,7 @@
       border: 2px solid #0f172a; overflow: hidden;
     }
     .lane {
-      position: relative; height: 48px;
+      position: relative; height: 52px;
       background: rgba(255,255,255,0.12);
       border-bottom: 1px dashed rgba(255,255,255,0.4);
       border-radius: 6px; display: flex; align-items: center;
@@ -118,10 +119,10 @@
     .boat {
       position: absolute; left: 0; top: 50%; transform: translateY(-50%);
       display: flex; align-items: center; gap: 5px;
-      background: #fff; border: 2px solid #0f172a; border-radius: 999px;
+      background: rgba(255,255,255,0.92); border: 2px solid #0f172a; border-radius: 999px;
       padding: 2px 8px 2px 2px; transition: left 0.12s linear; z-index: 2;
     }
-    .boat img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .boat img { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
     .boat-name { font-size: 11px; font-weight: 900; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .status-bar {
       display: flex; justify-content: space-between; align-items: center;
@@ -164,7 +165,6 @@
       <div class="wallet-bar">
         <span class="badge" id="accountBadge">-</span>
         <span class="badge sulachy" id="balanceBadge">0</span>
-        <button class="secondary" style="height:26px;padding:0 9px;font-size:11px;" id="switchAccountBtn">切替</button>
       </div>
     </header>
 
@@ -178,7 +178,7 @@
         <div class="card">
           <div class="row">
             <input type="text" id="roomInput" placeholder="ルームID" maxlength="16" value="surachi01">
-            <label class="photo-preview" style="display:flex;align-items:center;justify-content:center;cursor:pointer;">
+            <label class="photo-preview" style="display:flex;align-items:center;justify-content:center;cursor:pointer;" title="切り抜き顔画像を選択">
               <img id="myPhotoPreview" class="photo-preview" src="" alt="">
               <input type="file" id="photoInput" accept="image/*" style="display:none;">
             </label>
@@ -189,11 +189,11 @@
         </div>
 
         <div class="card">
-          <div class="card-title">3桁予想</div>
+          <div class="card-title">着順予想（最大8艇・1人からOK）</div>
           <div class="row">
-            <select id="pick1"></select>
-            <select id="pick2"></select>
-            <select id="pick3"></select>
+            <select id="pick1" aria-label="1着予想"></select>
+            <select id="pick2" aria-label="2着予想"></select>
+            <select id="pick3" aria-label="3着予想"></select>
             <input type="number" id="betAmount" placeholder="金額" min="100" step="100" value="1000">
             <button id="placeBetBtn" class="success" disabled>確定</button>
           </div>
@@ -246,9 +246,9 @@
     const GOAL = 100;
     const MAX_PLAYERS = 8;
     const INITIAL_SULACHY = 10000;
-    const STORAGE_KEY = "SURACHI_USER_V2";
+    const STORAGE_KEY = "SURACHI_LOCKED_ACCOUNT_V1";
     const FALLBACK_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#0284c7"/><circle cx="32" cy="24" r="12" fill="#fff"/><path d="M12 58c2-12 12-18 20-18s18 6 20 18" fill="#fff"/></svg>'
+      '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="26" r="14" fill="#fde68a" stroke="#0f172a" stroke-width="2"/><circle cx="27" cy="24" r="2" fill="#0f172a"/><circle cx="37" cy="24" r="2" fill="#0f172a"/><path d="M26 32q6 5 12 0" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/></svg>'
     );
 
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
@@ -262,13 +262,13 @@
     let latestBets = {};
     let isHost = false;
     let tickTimer = null;
+    let lastRosterKey = "";
 
     const loginModal = document.getElementById("loginModal");
     const loginNameInput = document.getElementById("loginNameInput");
     const loginBtn = document.getElementById("loginBtn");
     const accountBadge = document.getElementById("accountBadge");
     const balanceBadge = document.getElementById("balanceBadge");
-    const switchAccountBtn = document.getElementById("switchAccountBtn");
     const roomInput = document.getElementById("roomInput");
     const photoInput = document.getElementById("photoInput");
     const myPhotoPreview = document.getElementById("myPhotoPreview");
@@ -294,6 +294,31 @@
     const outgoingList = document.getElementById("outgoingList");
 
     myPhotoPreview.src = myPhoto;
+
+    function initDefaultPickSelects() {
+      pick1.innerHTML = "";
+      for (let i = 1; i <= MAX_PLAYERS; i++) {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = `1着: ${i}号艇`;
+        pick1.appendChild(opt);
+      }
+      [pick2, pick3].forEach((sel, idx) => {
+        sel.innerHTML = "";
+        const noneOpt = document.createElement("option");
+        noneOpt.value = "0";
+        noneOpt.textContent = `${idx + 2}着: なし`;
+        sel.appendChild(noneOpt);
+        for (let i = 1; i <= MAX_PLAYERS; i++) {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = `${idx + 2}着: ${i}号艇`;
+          sel.appendChild(opt);
+        }
+        sel.value = "0";
+      });
+    }
+    initDefaultPickSelects();
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -332,8 +357,16 @@
           await walletRef.set({
             name: myName,
             balance: INITIAL_SULACHY,
+            photo: myPhoto,
             createdAt: firebase.database.ServerValue.TIMESTAMP
           });
+        } else {
+          const w = snap.val() || {};
+          if (w.photo && myPhoto === FALLBACK_PHOTO) {
+            myPhoto = w.photo;
+            myPhotoPreview.src = myPhoto;
+            persistLocal();
+          }
         }
         walletRef.child("balance").off();
         walletRef.child("balance").on("value", (s) => {
@@ -351,25 +384,24 @@
     loginNameInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") loginWithName(loginNameInput.value);
     });
-    switchAccountBtn.addEventListener("click", () => {
-      leaveRoom(true);
-      loginNameInput.value = "";
-      loginModal.style.display = "flex";
-    });
 
     if (myName) loginWithName(myName);
 
-    function compressPhoto(file, cb) {
+    function compressFacePhoto(file, cb) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
-          canvas.width = 96; canvas.height = 96;
+          const size = 112;
+          canvas.width = size; canvas.height = size;
           const ctx = canvas.getContext("2d");
-          const m = Math.min(img.width, img.height);
-          ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 96, 96);
-          cb(canvas.toDataURL("image/jpeg", 0.65));
+          ctx.clearRect(0, 0, size, size);
+          const scale = Math.min(size / img.width, size / img.height);
+          const w = img.width * scale;
+          const h = img.height * scale;
+          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+          cb(canvas.toDataURL("image/png"));
         };
         img.src = e.target.result;
       };
@@ -379,10 +411,11 @@
     photoInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      compressPhoto(file, (url) => {
+      compressFacePhoto(file, (url) => {
         myPhoto = url;
         myPhotoPreview.src = myPhoto;
         persistLocal();
+        if (myName) db.ref(`surachi_wallets/${myName}/photo`).set(myPhoto);
         if (roomRef && myName) roomRef.child(`players/${myName}/photo`).set(myPhoto);
       });
     });
@@ -393,9 +426,64 @@
         .slice(0, MAX_PLAYERS);
     }
 
-    function getRaceOdds(n) {
-      const table = { 1: 1, 2: 2, 3: 4, 4: 8, 5: 15, 6: 28, 7: 50, 8: 80 };
-      return table[n] || 80;
+    function getBetCode() {
+      const p1 = Number(pick1.value || 0);
+      const p2 = Number(pick2.value || 0);
+      const p3 = Number(pick3.value || 0);
+      if (!p1) return "";
+      const parts = [p1];
+      if (p2 > 0) parts.push(p2);
+      if (p3 > 0) parts.push(p3);
+      return parts.join("-");
+    }
+
+    function getRaceOdds(racerCount, digitsCount) {
+      const base = { 1: 1.5, 2: 2.2, 3: 4, 4: 8, 5: 15, 6: 28, 7: 50, 8: 80 }[racerCount] || 80;
+      if (digitsCount === 1) return Math.max(1.2, +(base * 0.4).toFixed(1));
+      if (digitsCount === 2) return Math.max(1.8, +(base * 0.7).toFixed(1));
+      return base;
+    }
+
+    function syncPickOptionsIfNeeded(sortedIds) {
+      const rosterKey = sortedIds.map((id, i) => `${i + 1}:${latestPlayers[id]?.name || ""}`).join("|");
+      if (rosterKey === lastRosterKey) return;
+      lastRosterKey = rosterKey;
+
+      const count = sortedIds.length;
+      const prev1 = Number(pick1.value || 1);
+      const prev2 = Number(pick2.value || 0);
+      const prev3 = Number(pick3.value || 0);
+
+      pick1.innerHTML = "";
+      for (let i = 1; i <= MAX_PLAYERS; i++) {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        const name = sortedIds[i - 1] ? latestPlayers[sortedIds[i - 1]].name : "未参加";
+        opt.textContent = `1着: ${i}号艇 (${name})`;
+        opt.disabled = i > count;
+        pick1.appendChild(opt);
+      }
+      pick1.value = String(Math.min(Math.max(prev1, 1), Math.max(count, 1)));
+
+      [pick2, pick3].forEach((sel, idx) => {
+        const rank = idx + 2;
+        const prevVal = idx === 0 ? prev2 : prev3;
+        sel.innerHTML = "";
+        const noneOpt = document.createElement("option");
+        noneOpt.value = "0";
+        noneOpt.textContent = `${rank}着: なし`;
+        sel.appendChild(noneOpt);
+
+        for (let i = 1; i <= MAX_PLAYERS; i++) {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          const name = sortedIds[i - 1] ? latestPlayers[sortedIds[i - 1]].name : "未参加";
+          opt.textContent = `${rank}着: ${i}号艇 (${name})`;
+          opt.disabled = i > count;
+          sel.appendChild(opt);
+        }
+        sel.value = prevVal <= count ? String(prevVal) : "0";
+      });
     }
 
     function joinRoom() {
@@ -443,6 +531,7 @@
       }
       currentRoom = null;
       isHost = false;
+      lastRosterKey = "";
       if (resetUi) {
         joinBtn.disabled = false;
         leaveBtn.disabled = true;
@@ -450,21 +539,6 @@
         resetBtn.disabled = true;
         placeBetBtn.disabled = true;
       }
-    }
-
-    function updatePickOptions(sortedIds) {
-      const prev = [pick1.value, pick2.value, pick3.value];
-      [pick1, pick2, pick3].forEach((sel, sIdx) => {
-        sel.innerHTML = "";
-        sortedIds.forEach((id, i) => {
-          const opt = document.createElement("option");
-          opt.value = String(i + 1);
-          opt.textContent = `${i + 1}: ${latestPlayers[id].name}`;
-          sel.appendChild(opt);
-        });
-        if (prev[sIdx] && Number(prev[sIdx]) <= sortedIds.length) sel.value = prev[sIdx];
-        else if (sortedIds[sIdx]) sel.value = String(sIdx + 1);
-      });
     }
 
     function renderAll(sortedIds) {
@@ -491,12 +565,17 @@
         courseEl.appendChild(lane);
       });
 
+      syncPickOptionsIfNeeded(sortedIds);
+
       const status = latestState.status || "lobby";
       const count = sortedIds.length;
-      updatePickOptions(sortedIds);
+      const code = getBetCode();
+      const digits = code ? code.split("-").length : 1;
 
-      oddsInfo.textContent = count >= 3 ? `出走${count}人 / ${getRaceOdds(count)}倍` : `出走${count}人`;
-      placeBetBtn.disabled = !(roomRef && status === "lobby" && count >= 3);
+      oddsInfo.textContent = count > 0
+        ? `出走${count}/${MAX_PLAYERS}人 / 予想${code || "-"} (${getRaceOdds(count, digits)}倍)`
+        : `0/${MAX_PLAYERS}人`;
+      placeBetBtn.disabled = !(roomRef && status === "lobby" && count >= 1);
       startBtn.disabled = !(isHost && status === "lobby" && count >= 1);
       resetBtn.disabled = !(isHost && status === "finished");
 
@@ -511,17 +590,27 @@
         resultsBox.style.display = "none";
       } else {
         const order = latestState.order || [];
-        const code = order.slice(0, 3).join("-");
-        statusText.textContent = `結果: ${code}`;
+        const topCode = order.slice(0, Math.min(3, order.length)).join("-");
+        statusText.textContent = `結果: ${topCode}`;
         resultsBox.style.display = "block";
         resultsBox.textContent = order.map((n, i) => `${i + 1}着:${n}号艇`).join(" / ");
       }
     }
 
+    [pick1, pick2, pick3].forEach((sel) => {
+      sel.addEventListener("change", () => renderAll(getOrderedRacers()));
+    });
+
     async function placeBet() {
       if (!roomRef || latestState.status !== "lobby") return;
-      const p1 = pick1.value, p2 = pick2.value, p3 = pick3.value;
-      if (new Set([p1, p2, p3]).size < 3) return alert("別々の号艇を選んでください");
+      const count = getOrderedRacers().length;
+      const p1 = Number(pick1.value || 0);
+      const p2 = Number(pick2.value || 0);
+      const p3 = Number(pick3.value || 0);
+      if (!p1 || p1 > count) return alert("1着を選んでください");
+      const chosen = [p1, p2, p3].filter((n) => n > 0);
+      if (new Set(chosen).size !== chosen.length) return alert("同じ号艇は重複できません");
+
       const amt = Math.floor(Number(betAmount.value));
       if (!amt || amt < 100) return alert("100以上で入力");
 
@@ -533,9 +622,11 @@
       });
       if (!res.committed) return alert("残高不足");
 
+      const code = chosen.join("-");
       await roomRef.child("bets").push({
         user: myName,
-        code: `${p1}-${p2}-${p3}`,
+        code,
+        digits: chosen.length,
         amount: amt,
         raceId: latestState.raceId || 1,
         paid: false
@@ -571,14 +662,16 @@
     }
 
     async function finishRace(order, racerCount) {
-      const winCode = order.slice(0, 3).join("-");
-      const odds = getRaceOdds(racerCount);
       await roomRef.child("state").update({ status: "finished", order });
 
       const betSnap = await roomRef.child("bets").once("value");
       const bets = betSnap.val() || {};
       for (const [bId, b] of Object.entries(bets)) {
-        if (b.raceId === latestState.raceId && !b.paid && b.code === winCode) {
+        if (b.raceId !== latestState.raceId || b.paid) continue;
+        const digits = Number(b.digits || String(b.code || "").split("-").length || 1);
+        const targetCode = order.slice(0, Math.min(digits, order.length)).join("-");
+        if (b.code === targetCode) {
+          const odds = getRaceOdds(racerCount, digits);
           const prize = Math.floor(b.amount * odds);
           await db.ref(`surachi_wallets/${b.user}/balance`).transaction((cur) => Number(cur || 0) + prize);
           await roomRef.child(`bets/${bId}/paid`).set(true);
