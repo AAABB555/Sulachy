@@ -246,7 +246,7 @@
     const GOAL = 100;
     const MAX_PLAYERS = 8;
     const INITIAL_SULACHY = 10000;
-    const STORAGE_KEY = "SURACHI_LOCKED_ACCOUNT_V1";
+    const STORAGE_KEY = "SURACHI_LOCKED_ACCOUNT_V2";
     const FALLBACK_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="26" r="14" fill="#fde68a" stroke="#0f172a" stroke-width="2"/><circle cx="27" cy="24" r="2" fill="#0f172a"/><circle cx="37" cy="24" r="2" fill="#0f172a"/><path d="M26 32q6 5 12 0" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/></svg>'
     );
@@ -254,7 +254,8 @@
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     let myName = saved?.name || "";
     let myPhoto = saved?.photo || FALLBACK_PHOTO;
-    let myBalance = 0;
+    let myBalance = Number(saved?.balance ?? 0);
+    let dbSyncEnabled = true;
     let currentRoom = null;
     let roomRef = null;
     let latestPlayers = {};
@@ -338,17 +339,30 @@
     }
 
     function persistLocal() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ name: myName, photo: myPhoto }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        name: myName,
+        photo: myPhoto,
+        balance: myBalance
+      }));
+    }
+
+    function renderBalance() {
+      balanceBadge.textContent = `${Number(myBalance || 0).toLocaleString()} Sulachy`;
+      persistLocal();
     }
 
     async function loginWithName(rawName) {
       const name = safeKey(rawName);
       if (!name) return alert("名前を入力してください");
+      const isNewAccount = name !== myName;
       myName = name;
-      persistLocal();
+      if (isNewAccount) {
+        myBalance = INITIAL_SULACHY;
+      }
 
       loginModal.style.display = "none";
       accountBadge.textContent = myName;
+      renderBalance();
 
       const walletRef = db.ref(`surachi_wallets/${myName}`);
       try {
@@ -358,25 +372,39 @@
             name: myName,
             balance: INITIAL_SULACHY,
             photo: myPhoto,
+            bonusGranted: true,
             createdAt: firebase.database.ServerValue.TIMESTAMP
           });
+          myBalance = INITIAL_SULACHY;
+          renderBalance();
         } else {
           const w = snap.val() || {};
           if (w.photo && myPhoto === FALLBACK_PHOTO) {
             myPhoto = w.photo;
             myPhotoPreview.src = myPhoto;
-            persistLocal();
+          }
+          if (typeof w.balance !== "number") {
+            const res = await walletRef.child("balance").transaction((cur) => (typeof cur === "number" ? cur : INITIAL_SULACHY));
+            myBalance = Number(res.snapshot.val() ?? INITIAL_SULACHY);
+            renderBalance();
           }
         }
+
+        dbSyncEnabled = true;
         walletRef.child("balance").off();
         walletRef.child("balance").on("value", (s) => {
-          myBalance = Number(s.val() || 0);
-          balanceBadge.textContent = `${myBalance.toLocaleString()} Sulachy`;
+          if (s.exists() && typeof s.val() === "number") {
+            myBalance = Number(s.val());
+            renderBalance();
+          }
         });
         watchTransfers();
       } catch (err) {
         console.error(err);
-        alert("Firebase接続エラー: ルールかURLを確認してください");
+        dbSyncEnabled = false;
+        if (myBalance <= 0) myBalance = INITIAL_SULACHY;
+        renderBalance();
+        alert("DB権限エラーのためローカル残高(10,000 Sulachy)で起動しました。Firebaseのルールを確認してください。");
       }
     }
 
@@ -415,8 +443,8 @@
         myPhoto = url;
         myPhotoPreview.src = myPhoto;
         persistLocal();
-        if (myName) db.ref(`surachi_wallets/${myName}/photo`).set(myPhoto);
-        if (roomRef && myName) roomRef.child(`players/${myName}/photo`).set(myPhoto);
+        if (myName && dbSyncEnabled) db.ref(`surachi_wallets/${myName}/photo`).set(myPhoto).catch(() => {});
+        if (roomRef && myName) roomRef.child(`players/${myName}/photo`).set(myPhoto).catch(() => {});
       });
     });
 
@@ -614,23 +642,36 @@
       const amt = Math.floor(Number(betAmount.value));
       if (!amt || amt < 100) return alert("100以上で入力");
 
-      const walletRef = db.ref(`surachi_wallets/${myName}/balance`);
-      const res = await walletRef.transaction((cur) => {
-        const b = Number(cur || 0);
-        if (b < amt) return;
-        return b - amt;
-      });
-      if (!res.committed) return alert("残高不足");
-
       const code = chosen.join("-");
-      await roomRef.child("bets").push({
+      const betPayload = {
         user: myName,
         code,
         digits: chosen.length,
         amount: amt,
         raceId: latestState.raceId || 1,
         paid: false
-      });
+      };
+
+      if (dbSyncEnabled) {
+        const walletRef = db.ref(`surachi_wallets/${myName}/balance`);
+        const res = await walletRef.transaction((cur) => {
+          const b = typeof cur === "number" ? cur : INITIAL_SULACHY;
+          if (b < amt) return;
+          return b - amt;
+        });
+        if (!res.committed) return alert("残高不足");
+        myBalance = Number(res.snapshot.val() ?? (myBalance - amt));
+        renderBalance();
+      } else {
+        if (myBalance < amt) return alert("残高不足");
+        myBalance -= amt;
+        renderBalance();
+        latestBets["local_" + Date.now()] = betPayload;
+        renderAll(getOrderedRacers());
+        return;
+      }
+
+      await roomRef.child("bets").push(betPayload);
     }
 
     function startLoop() {
@@ -673,7 +714,12 @@
         if (b.code === targetCode) {
           const odds = getRaceOdds(racerCount, digits);
           const prize = Math.floor(b.amount * odds);
-          await db.ref(`surachi_wallets/${b.user}/balance`).transaction((cur) => Number(cur || 0) + prize);
+          if (dbSyncEnabled) {
+            await db.ref(`surachi_wallets/${b.user}/balance`).transaction((cur) => Number(cur || 0) + prize);
+          } else if (b.user === myName) {
+            myBalance += prize;
+            renderBalance();
+          }
           await roomRef.child(`bets/${bId}/paid`).set(true);
         }
       }
