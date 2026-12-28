@@ -46,6 +46,7 @@
       font-weight: 800;
     }
     .badge.sulachy { background: #f59e0b; color: #0f172a; }
+    .badge.warn { background: #ef4444; color: #fff; }
     .tabs { display: flex; background: #e2e8f0; padding: 5px; gap: 5px; }
     .tab-btn {
       flex: 1; height: 34px; border: none; border-radius: 8px;
@@ -165,6 +166,7 @@
       <div class="wallet-bar">
         <span class="badge" id="accountBadge">-</span>
         <span class="badge sulachy" id="balanceBadge">0</span>
+        <span class="badge warn" id="syncBadge" style="display:none;">オフライン</span>
       </div>
     </header>
 
@@ -247,24 +249,16 @@
     const NPC_COUNT = 6;
     const MAX_HUMANS = 8;
     const INITIAL_SULACHY = 10000;
-    const STORAGE_KEY = "SURACHI_LOCKED_ACCOUNT_V3";
+    const STORAGE_KEY = "SURACHI_LOCKED_ACCOUNT_V4";
     const FALLBACK_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="26" r="14" fill="#fde68a" stroke="#0f172a" stroke-width="2"/><circle cx="27" cy="24" r="2" fill="#0f172a"/><circle cx="37" cy="24" r="2" fill="#0f172a"/><path d="M26 32q6 5 12 0" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/></svg>'
     );
-
-    const NPC_BOATS = Array.from({ length: NPC_COUNT }, (_, i) => ({
-      lane: i + 1,
-      name: `スラチー${i + 1}`,
-      photo: FALLBACK_PHOTO,
-      progress: 0
-    }));
 
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     let myName = saved?.name || "";
     let myPhoto = saved?.photo || FALLBACK_PHOTO;
     let myBalance = Number(saved?.balance ?? 0);
-    let dbSyncEnabled = true;
-    let joinedLocalOnly = false;
+    let dbOnline = true;
     let currentRoom = null;
     let roomRef = null;
     let latestHumans = {};
@@ -272,12 +266,14 @@
     let latestBets = {};
     let isHost = false;
     let tickTimer = null;
+    let settlingRaceId = null;
 
     const loginModal = document.getElementById("loginModal");
     const loginNameInput = document.getElementById("loginNameInput");
     const loginBtn = document.getElementById("loginBtn");
     const accountBadge = document.getElementById("accountBadge");
     const balanceBadge = document.getElementById("balanceBadge");
+    const syncBadge = document.getElementById("syncBadge");
     const roomInput = document.getElementById("roomInput");
     const photoInput = document.getElementById("photoInput");
     const myPhotoPreview = document.getElementById("myPhotoPreview");
@@ -355,6 +351,11 @@
       }));
     }
 
+    function setSyncUi(online) {
+      dbOnline = online;
+      syncBadge.style.display = online ? "none" : "inline-block";
+    }
+
     function renderBalance() {
       balanceBadge.textContent = `${Number(myBalance || 0).toLocaleString()} Sulachy`;
       persistLocal();
@@ -394,7 +395,7 @@
             renderBalance();
           }
         }
-        dbSyncEnabled = true;
+        setSyncUi(true);
         walletRef.child("balance").off();
         walletRef.child("balance").on("value", (s) => {
           if (s.exists() && typeof s.val() === "number") {
@@ -404,7 +405,7 @@
         });
         watchTransfers();
       } catch (e) {
-        dbSyncEnabled = false;
+        setSyncUi(false);
         if (myBalance <= 0) myBalance = INITIAL_SULACHY;
         renderBalance();
       }
@@ -442,8 +443,8 @@
         myPhoto = url;
         myPhotoPreview.src = myPhoto;
         persistLocal();
-        if (myName && dbSyncEnabled) db.ref(`surachi_wallets/${myName}/photo`).set(myPhoto).catch(() => {});
-        if (roomRef && myName) roomRef.child(`humans/${myName}/photo`).set(myPhoto).catch(() => {});
+        if (myName && dbOnline) db.ref(`surachi_wallets/${myName}/photo`).set(myPhoto).catch(() => {});
+        if (roomRef && myName && dbOnline) roomRef.child(`humans/${myName}/photo`).set(myPhoto).catch(() => {});
       });
     });
 
@@ -482,13 +483,12 @@
 
       latestHumans = { [myName]: humanObj };
       isHost = true;
-      joinedLocalOnly = false;
       joinBtn.disabled = true;
       leaveBtn.disabled = false;
       renderAll();
 
       const myRef = roomRef.child(`humans/${myName}`);
-      myRef.set(humanObj).catch(() => enableLocalOnly(humanObj));
+      myRef.set(humanObj).then(() => setSyncUi(true)).catch(() => setSyncUi(false));
       myRef.onDisconnect().remove().catch(() => {});
 
       roomRef.child("state").once("value").then((snap) => {
@@ -503,12 +503,13 @@
       }).catch(() => {});
 
       roomRef.on("value", (snap) => {
+        setSyncUi(true);
         const data = snap.val() || {};
         latestHumans = data.humans || { [myName]: humanObj };
         const st = data.state || {};
         latestState = {
           status: st.status || "lobby",
-          order: st.order || [],
+          order: Array.isArray(st.order) ? st.order : [],
           raceId: st.raceId || 1,
           progress: Array.isArray(st.progress) ? st.progress : [0, 0, 0, 0, 0, 0]
         };
@@ -516,19 +517,8 @@
         const sorted = getOrderedHumans();
         isHost = sorted[0] === myName;
         renderAll();
-      }, () => enableLocalOnly(humanObj));
+      }, () => setSyncUi(false));
 
-      startLoop();
-    }
-
-    function enableLocalOnly(humanObj) {
-      dbSyncEnabled = false;
-      joinedLocalOnly = true;
-      latestHumans = { [myName]: humanObj };
-      isHost = true;
-      joinBtn.disabled = true;
-      leaveBtn.disabled = false;
-      renderAll();
       startLoop();
     }
 
@@ -540,7 +530,6 @@
       }
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
       currentRoom = null;
-      joinedLocalOnly = false;
       isHost = false;
       latestHumans = {};
       if (resetUi) {
@@ -585,7 +574,7 @@
       const code = getBetCode();
       const digits = code ? code.split("-").length : 1;
       const odds = getOddsByDigits(digits);
-      const inRoom = Boolean(roomRef || joinedLocalOnly);
+      const inRoom = Boolean(roomRef);
       const status = latestState.status || "lobby";
 
       oddsInfo.textContent = `参加${sortedHumans.length}/${MAX_HUMANS}人 / 予想 ${code || "-"} / ${odds}倍`;
@@ -594,7 +583,10 @@
       resetBtn.disabled = !(inRoom && isHost && status === "finished");
 
       const myBets = Object.values(latestBets).filter((b) => b.user === myName && b.raceId === latestState.raceId);
-      myBetsList.innerHTML = myBets.map((b) => `${b.code} (${Number(b.amount).toLocaleString()})`).join(" / ");
+      myBetsList.innerHTML = myBets.map((b) => {
+        const tag = b.settled ? (b.won ? `勝ち +${Number(b.payout || 0).toLocaleString()}` : "負け") : "確定";
+        return `${b.code} (${Number(b.amount).toLocaleString()} / ${tag})`;
+      }).join(" ・ ");
 
       if (status === "lobby") {
         statusText.textContent = "待機中";
@@ -607,14 +599,17 @@
         const topCode = order.slice(0, 3).join("-");
         statusText.textContent = `結果: ${topCode}`;
         resultsBox.style.display = "block";
-        resultsBox.textContent = order.map((n, i) => `${i + 1}着:スラチー${n}`).join(" / ");
+        const myLost = myBets.filter((b) => b.settled && !b.won).reduce((s, b) => s + Number(b.amount || 0), 0);
+        const myWon = myBets.filter((b) => b.settled && b.won).reduce((s, b) => s + Number(b.payout || 0), 0);
+        const sumText = myBets.length ? ` / 自分: 払戻 ${myWon.toLocaleString()} ・ 損失 ${myLost.toLocaleString()}` : "";
+        resultsBox.textContent = order.map((n, i) => `${i + 1}着:スラチー${n}`).join(" / ") + sumText;
       }
     }
 
     [pick1, pick2, pick3].forEach((sel) => sel.addEventListener("change", renderAll));
 
     async function placeBet() {
-      if (!(roomRef || joinedLocalOnly) || latestState.status !== "lobby") return;
+      if (!roomRef || latestState.status !== "lobby") return;
       const p1 = Number(pick1.value || 0);
       const p2 = Number(pick2.value || 0);
       const p3 = Number(pick3.value || 0);
@@ -628,6 +623,7 @@
 
       const code = chosen.join("-");
       const odds = getOddsByDigits(chosen.length);
+      const betId = "b_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
       const betPayload = {
         user: myName,
         code,
@@ -635,30 +631,26 @@
         odds,
         amount: amt,
         raceId: latestState.raceId || 1,
-        paid: false
+        settled: false,
+        won: false,
+        payout: 0
       };
 
-      if (dbSyncEnabled && roomRef && !joinedLocalOnly) {
+      if (dbOnline) {
         const walletRef = db.ref(`surachi_wallets/${myName}/balance`);
         const res = await walletRef.transaction((cur) => {
           const b = typeof cur === "number" ? cur : INITIAL_SULACHY;
           if (b < amt) return;
           return b - amt;
         }).catch(() => null);
-        if (!res || !res.committed) {
-          myBalance -= amt;
-          renderBalance();
-          latestBets["local_" + Date.now()] = betPayload;
-          renderAll();
-          return;
-        }
-        myBalance = Number(res.snapshot.val() ?? (myBalance - amt));
+        if (!res || !res.committed) return alert("残高不足または通信エラー");
+        myBalance = Number(res.snapshot.val());
         renderBalance();
-        await roomRef.child("bets").push(betPayload).catch(() => {});
+        await roomRef.child(`bets/${betId}`).set(betPayload).catch(() => {});
       } else {
         myBalance -= amt;
         renderBalance();
-        latestBets["local_" + Date.now()] = betPayload;
+        latestBets[betId] = betPayload;
         renderAll();
       }
     }
@@ -687,7 +679,7 @@
         latestState.progress = progress;
         latestState.order = order;
 
-        if (dbSyncEnabled && roomRef && !joinedLocalOnly) {
+        if (dbOnline && roomRef) {
           await roomRef.child("state").update({ progress, order }).catch(() => {});
         } else {
           renderAll();
@@ -697,31 +689,40 @@
     }
 
     async function finishRace(order) {
+      const raceId = latestState.raceId || 1;
+      if (settlingRaceId === raceId && latestState.status === "finished") return;
+      settlingRaceId = raceId;
+
       latestState.status = "finished";
       latestState.order = order;
 
-      if (dbSyncEnabled && roomRef && !joinedLocalOnly) {
+      if (dbOnline && roomRef) {
         await roomRef.child("state").update({ status: "finished", order }).catch(() => {});
         const snap = await roomRef.child("bets").once("value").catch(() => null);
         const bets = snap?.val() || {};
         for (const [bId, b] of Object.entries(bets)) {
-          if (b.raceId !== latestState.raceId || b.paid) continue;
+          if (b.raceId !== raceId || b.settled) continue;
           const digits = Number(b.digits || String(b.code || "").split("-").length || 1);
           const targetCode = order.slice(0, digits).join("-");
-          if (b.code === targetCode) {
-            const prize = Number(b.amount) * Number(b.odds || getOddsByDigits(digits));
-            await db.ref(`surachi_wallets/${b.user}/balance`).transaction((cur) => Number(cur || 0) + prize).catch(() => {});
-            await roomRef.child(`bets/${bId}/paid`).set(true).catch(() => {});
+          const won = b.code === targetCode;
+          const payout = won ? Number(b.amount) * Number(b.odds || getOddsByDigits(digits)) : 0;
+          if (won && payout > 0) {
+            await db.ref(`surachi_wallets/${b.user}/balance`).transaction((cur) => Number(cur || 0) + payout).catch(() => {});
           }
+          await roomRef.child(`bets/${bId}`).update({ settled: true, won, payout }).catch(() => {});
         }
       } else {
         for (const b of Object.values(latestBets)) {
-          if (b.raceId !== latestState.raceId || b.paid) continue;
+          if (b.raceId !== raceId || b.settled) continue;
           const digits = Number(b.digits || 1);
           const targetCode = order.slice(0, digits).join("-");
-          if (b.code === targetCode && b.user === myName) {
-            myBalance += Number(b.amount) * Number(b.odds || getOddsByDigits(digits));
-            b.paid = true;
+          const won = b.code === targetCode;
+          const payout = won ? Number(b.amount) * Number(b.odds || getOddsByDigits(digits)) : 0;
+          b.settled = true;
+          b.won = won;
+          b.payout = payout;
+          if (won && b.user === myName) {
+            myBalance += payout;
             renderBalance();
           }
         }
@@ -730,22 +731,23 @@
     }
 
     startBtn.addEventListener("click", async () => {
-      if (!isHost) return;
+      if (!isHost || !roomRef) return;
+      const raceId = latestState.raceId || 1;
+      settlingRaceId = null;
       latestState = {
         status: "racing",
         order: [],
-        raceId: latestState.raceId || 1,
+        raceId,
         progress: [0, 0, 0, 0, 0, 0]
       };
       renderAll();
-      if (dbSyncEnabled && roomRef && !joinedLocalOnly) {
-        await roomRef.child("state").update(latestState).catch(() => {});
-      }
+      if (dbOnline) await roomRef.child("state").update(latestState).catch(() => {});
     });
 
     resetBtn.addEventListener("click", async () => {
-      if (!isHost) return;
+      if (!isHost || !roomRef) return;
       const nextRaceId = (latestState.raceId || 1) + 1;
+      settlingRaceId = null;
       latestState = {
         status: "lobby",
         order: [],
@@ -754,9 +756,7 @@
       };
       latestBets = {};
       renderAll();
-      if (dbSyncEnabled && roomRef && !joinedLocalOnly) {
-        await roomRef.update({ state: latestState, bets: null }).catch(() => {});
-      }
+      if (dbOnline) await roomRef.update({ state: latestState, bets: null }).catch(() => {});
     });
 
     joinBtn.addEventListener("click", joinRoom);
@@ -764,7 +764,7 @@
     placeBetBtn.addEventListener("click", placeBet);
 
     sendRequestBtn.addEventListener("click", async () => {
-      if (!myName) return;
+      if (!myName || !dbOnline) return;
       const to = safeKey(toUserInput.value);
       const amount = Math.floor(Number(sendAmountInput.value));
       if (!to || to === myName || !amount || amount < 1000 || amount % 1000 !== 0 || amount > myBalance) return;
