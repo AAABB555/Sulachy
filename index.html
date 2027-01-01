@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>電子物品・金銭借用契約書 発行システム</title>
+  <title>電子借用契約書 発行システム</title>
   <style>
     :root {
       --navy: #0f2342;
@@ -32,11 +32,7 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .brand-mark {
       width: 34px;
       height: 34px;
@@ -49,16 +45,8 @@
       font-size: 16px;
       color: #c5a059;
     }
-    .brand-text h1 {
-      font-size: 16px;
-      letter-spacing: 0.08em;
-      font-weight: 700;
-    }
-    .brand-text p {
-      font-size: 11px;
-      color: #cbd5e1;
-      letter-spacing: 0.04em;
-    }
+    .brand-text h1 { font-size: 16px; letter-spacing: 0.08em; font-weight: 700; }
+    .brand-text p { font-size: 11px; color: #cbd5e1; letter-spacing: 0.04em; }
     .doc-meta-top {
       font-size: 11px;
       color: #e2e8f0;
@@ -118,26 +106,10 @@
       border-left: 3px solid var(--navy);
       padding-left: 8px;
     }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .field-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    label {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--slate);
-    }
-    .req {
-      color: var(--accent);
-      margin-left: 3px;
-      font-size: 10px;
-    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { font-size: 11px; font-weight: 700; color: var(--slate); }
+    .req { color: var(--accent); margin-left: 3px; font-size: 10px; }
     input[type="text"],
     input[type="number"],
     input[type="date"],
@@ -169,34 +141,29 @@
       cursor: pointer;
     }
     .agree-box input { margin-top: 3px; }
-    .btn-group {
-      display: flex;
-      gap: 8px;
-    }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
       flex: 1;
+      min-width: 120px;
       height: 42px;
       border: none;
       border-radius: 3px;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
     }
-    .btn-primary {
-      background: var(--navy);
-      color: #fff;
-    }
+    .btn-primary { background: var(--navy); color: #fff; }
     .btn-primary:hover:not(:disabled) { background: var(--navy-light); }
-    .btn-primary:disabled {
-      background: #94a3b8;
-      cursor: not-allowed;
-    }
+    .btn-download { background: #14532d; color: #fff; }
+    .btn-download:hover:not(:disabled) { background: #166534; }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
     .btn-secondary {
       background: #fff;
       color: var(--navy);
       border: 1px solid var(--navy);
-      flex: 0 0 110px;
+      flex: 0 0 92px;
+      min-width: 92px;
     }
     .preview-wrap {
       background: var(--paper);
@@ -357,11 +324,7 @@
       body { background: #fff; }
       header, .form-panel { display: none !important; }
       .container { display: block; margin: 0; padding: 0; max-width: 100%; }
-      .preview-wrap {
-        border: none;
-        box-shadow: none;
-        padding: 12mm 14mm;
-      }
+      .preview-wrap { border: none; box-shadow: none; padding: 12mm 14mm; }
     }
   </style>
 </head>
@@ -391,20 +354,20 @@
           <div class="section-title">1. 貸主・借用対象</div>
           <div class="field">
             <label>貸主（〇〇 殿）<span class="req">*必須</span></label>
-            <input type="text" id="lenderName" placeholder="例：山田 太郎">
+            <input type="text" id="lenderName">
           </div>
           <div class="field">
             <label>借物（貸出物品・金銭の内容）<span class="req">*必須</span></label>
-            <textarea id="itemDesc" placeholder="例：Nintendo Switch本体一式（型番：HEG-001）および充電器"></textarea>
+            <textarea id="itemDesc"></textarea>
           </div>
           <div class="field-row">
             <div class="field">
               <label>元金・評価額（円）<span class="req">*必須</span></label>
-              <input type="number" id="principal" min="0" step="100" value="0">
+              <input type="number" id="principal" min="0" step="100">
             </div>
             <div class="field">
-              <label>利息（年利 % / 固定）</label>
-              <input type="text" id="interest" placeholder="例：年利5.0% / 無利息" value="無利息">
+              <label>利息</label>
+              <input type="text" id="interest">
             </div>
           </div>
         </div>
@@ -436,24 +399,24 @@
         <div class="section-box">
           <div class="section-title">3. 注意事項・その他特約</div>
           <div class="field">
-            <label>注意事項（破損・紛失・遅延等）</label>
-            <textarea id="notes">借り受けた物品は善良なる管理者の注意をもって使用・保管すること。万一、破損・汚損・紛失等が生じた場合、借受人および連帯保証人は連帯して原状回復または元金・評価額相当額の賠償義務を負う。また、期日に遅延した場合は年利14.6%の遅延損害金を支払うものとする。</textarea>
+            <label>注意事項</label>
+            <textarea id="notes"></textarea>
           </div>
           <div class="field">
-            <label>その他（特約事項・付属品メモ等）</label>
-            <textarea id="otherNotes" placeholder="例：コントローラーの傷は貸出前確認済み。箱なし。"></textarea>
+            <label>その他</label>
+            <textarea id="otherNotes"></textarea>
           </div>
         </div>
 
         <div class="section-box">
-          <div class="section-title">4. 借受人（借りる本人）</div>
+          <div class="section-title">4. 借受人</div>
           <div class="field">
             <label>氏名<span class="req">*必須</span></label>
-            <input type="text" id="borrowerName" placeholder="例：佐藤 次郎">
+            <input type="text" id="borrowerName">
           </div>
           <div class="field">
             <label>住所<span class="req">*必須</span></label>
-            <input type="text" id="borrowerAddr" placeholder="例：石川県金沢市〇〇町1-2-3">
+            <input type="text" id="borrowerAddr">
           </div>
         </div>
 
@@ -461,27 +424,28 @@
           <div class="section-title">5. 連帯保証人</div>
           <div class="field">
             <label>氏名</label>
-            <input type="text" id="guarantorName" placeholder="例：鈴木 三郎（任意）">
+            <input type="text" id="guarantorName">
           </div>
           <div class="field">
             <label>住所</label>
-            <input type="text" id="guarantorAddr" placeholder="例：石川県金沢市△△町4-5-6">
+            <input type="text" id="guarantorAddr">
           </div>
         </div>
 
         <label class="agree-box">
           <input type="checkbox" id="agreeCheck">
-          <span>上記の契約条件・注意事項・遅延損害金規定および電子記録の効力にすべて同意し、相違ないことを確認しました。<span class="req">*必須</span></span>
+          <span>上記の契約条件・注意事項および電子記録の効力に同意します。<span class="req">*必須</span></span>
         </label>
 
         <div class="btn-group">
           <button type="button" class="btn-secondary" id="resetBtn">初期化</button>
-          <button type="button" class="btn-primary" id="printBtn" disabled>借用書を発行・印刷(PDF)</button>
+          <button type="button" class="btn-download" id="downloadPngBtn" disabled>PNG保存</button>
+          <button type="button" class="btn-primary" id="printBtn" disabled>印刷 / PDF</button>
         </div>
       </div>
     </section>
 
-    <section class="preview-wrap">
+    <section class="preview-wrap" id="contractPreview">
       <div class="contract-header">
         <span>契約管理番号：<strong id="docId">-</strong></span>
         <span>発行種別：電子原本（控）</span>
@@ -495,12 +459,12 @@
       </div>
 
       <p class="lead-text">
-        借受人は、貸主（上記宛先）より下記の物品・金銭を確かに借り受けました。本書の記載条項および注意事項を誠実に遵守し、所定の期日および方法に従い遅滞なく返却・返済することを確約いたします。
+        借受人は、貸主（上記宛先）より下記の物品・金銭を確かに借り受けました。本書の記載条項および注意事項を遵守し、所定の期日および方法に従い遅滞なく返却・返済することを確約いたします。
       </p>
 
       <table class="terms-table">
         <tr>
-          <th>借物（対象内容）</th>
+          <th>借物</th>
           <td id="pvItem" style="white-space:pre-wrap;">-</td>
         </tr>
         <tr>
@@ -509,7 +473,7 @@
         </tr>
         <tr>
           <th>利息</th>
-          <td id="pvInterest">無利息</td>
+          <td id="pvInterest">-</td>
         </tr>
         <tr>
           <th>返済・返却開始日</th>
@@ -524,23 +488,23 @@
           <td id="pvRepaymentTerms">期日一括返却・返済</td>
         </tr>
         <tr>
-          <th>その他・特約事項</th>
-          <td id="pvOther" style="white-space:pre-wrap;">なし</td>
+          <th>その他</th>
+          <td id="pvOther" style="white-space:pre-wrap;">-</td>
         </tr>
       </table>
 
       <div class="clauses">
         <h3>注意事項および遵守条項</h3>
         <ol>
-          <li id="pvNotes" style="white-space:pre-wrap;"></li>
-          <li>借受人は、貸主の事前の書面または電子的承諾なく、借物を第三者へ転貸・譲渡・担保供与してはならない。</li>
-          <li>本契約に関して紛争が生じた場合は、貸主の住所地を管轄する簡易裁判所または地方裁判所を第一審の専属的合意管轄裁判所とする。</li>
+          <li id="pvNotes" style="white-space:pre-wrap;">-</li>
+          <li>借受人は、貸主の事前の承諾なく、借物を第三者へ転貸・譲渡・担保供与してはならない。</li>
+          <li>本契約に関して紛争が生じた場合は、貸主の住所地を管轄する裁判所を第一審の専属的合意管轄裁判所とする。</li>
         </ol>
       </div>
 
       <div class="signatures">
         <div class="sig-box">
-          <div class="sig-title">借受人（本人）</div>
+          <div class="sig-title">借受人</div>
           <div class="sig-line">
             <span class="sig-label">住所</span>
             <span class="sig-val" id="pvBorrowerAddr"></span>
@@ -588,6 +552,7 @@
       guarantorName: document.getElementById("guarantorName"),
       guarantorAddr: document.getElementById("guarantorAddr"),
       agreeCheck: document.getElementById("agreeCheck"),
+      downloadPngBtn: document.getElementById("downloadPngBtn"),
       printBtn: document.getElementById("printBtn"),
       resetBtn: document.getElementById("resetBtn")
     };
@@ -623,24 +588,29 @@
     const now = new Date();
     const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const todayJp = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
-    const initialDocId = generateDocId();
+    let currentDocId = generateDocId();
+
+    function applyDocId(id) {
+      currentDocId = id;
+      document.getElementById("docId").textContent = id;
+      document.getElementById("headerDocId").textContent = id;
+      document.getElementById("pvFooterId").textContent = id;
+    }
 
     document.getElementById("pvToday").textContent = todayJp;
-    document.getElementById("docId").textContent = initialDocId;
-    document.getElementById("headerDocId").textContent = initialDocId;
-    document.getElementById("pvFooterId").textContent = initialDocId;
+    applyDocId(currentDocId);
     els.startDate.value = todayIso;
 
     function updatePreview() {
       document.getElementById("pvLender").textContent = els.lenderName.value.trim() || "    ";
       document.getElementById("pvItem").textContent = els.itemDesc.value.trim() || "-";
       document.getElementById("pvPrincipal").textContent = Number(els.principal.value || 0).toLocaleString("ja-JP");
-      document.getElementById("pvInterest").textContent = els.interest.value.trim() || "無利息";
+      document.getElementById("pvInterest").textContent = els.interest.value.trim() || "-";
       document.getElementById("pvStartDate").textContent = formatDateJP(els.startDate.value);
       document.getElementById("pvDueDate").textContent = formatDateJP(els.dueDate.value);
       document.getElementById("pvRepaymentTerms").textContent = els.repaymentTerms.value;
-      document.getElementById("pvNotes").textContent = els.notes.value.trim() || "特になし。";
-      document.getElementById("pvOther").textContent = els.otherNotes.value.trim() || "なし";
+      document.getElementById("pvNotes").textContent = els.notes.value.trim() || "-";
+      document.getElementById("pvOther").textContent = els.otherNotes.value.trim() || "-";
 
       document.getElementById("pvBorrowerName").textContent = els.borrowerName.value.trim();
       document.getElementById("pvBorrowerAddr").textContent = els.borrowerAddr.value.trim();
@@ -664,7 +634,245 @@
       );
 
       els.printBtn.disabled = !isValid;
+      els.downloadPngBtn.disabled = !isValid;
       document.getElementById("headerStatus").textContent = isValid ? "発行可能" : "入力待ち";
+    }
+
+    function wrapLines(ctx, text, maxWidth) {
+      const paragraphs = String(text || "").split("\n");
+      const lines = [];
+      for (const p of paragraphs) {
+        if (!p) {
+          lines.push("");
+          continue;
+        }
+        let line = "";
+        for (const ch of p) {
+          const test = line + ch;
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = test;
+          }
+        }
+        lines.push(line);
+      }
+      return lines;
+    }
+
+    function drawHankoCanvas(ctx, x, y, name) {
+      const clean = (name || "").trim().replace(/\s+/g, "");
+      ctx.save();
+      if (!clean) {
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, 30, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = 'bold 16px "Yu Mincho", serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("印", x, y);
+        ctx.restore();
+        return;
+      }
+      ctx.translate(x, y);
+      ctx.rotate(-0.14);
+      ctx.strokeStyle = "#b91c1c";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#b91c1c";
+      ctx.font = 'bold 14px "Yu Mincho", serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(clean.slice(0, 4), 0, 0);
+      ctx.restore();
+    }
+
+    function downloadContractPng() {
+      const scale = 2;
+      const width = 1000;
+      const height = 1414;
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      const padX = 72;
+      const innerW = width - padX * 2;
+      let y = 62;
+
+      ctx.fillStyle = "#475569";
+      ctx.font = '15px ui-monospace, Menlo, monospace';
+      ctx.textAlign = "left";
+      ctx.fillText(`契約管理番号：${currentDocId}`, padX, y);
+      ctx.textAlign = "right";
+      ctx.fillText("発行種別：電子原本（控）", width - padX, y);
+
+      y += 14;
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(width - padX, y);
+      ctx.stroke();
+
+      y += 66;
+      ctx.fillStyle = "#111827";
+      ctx.font = 'bold 42px "Yu Mincho", "Hiragino Mincho ProN", serif';
+      ctx.textAlign = "center";
+      ctx.fillText("借 用 書", width / 2, y);
+
+      y += 18;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#111827";
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(width - padX, y);
+      ctx.stroke();
+
+      y += 58;
+      const lenderText = (els.lenderName.value.trim() || "    ") + " 殿";
+      ctx.font = 'bold 26px "Yu Mincho", serif';
+      ctx.textAlign = "left";
+      ctx.fillText(lenderText, padX, y);
+
+      ctx.font = '18px "Yu Mincho", serif';
+      ctx.textAlign = "right";
+      ctx.fillText(`作成日：${todayJp}`, width - padX, y);
+
+      y += 8;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(padX + Math.max(260, ctx.measureText(lenderText).width + 20), y);
+      ctx.stroke();
+
+      y += 42;
+      ctx.font = '18px "Yu Mincho", serif';
+      ctx.textAlign = "left";
+      const leadLines = wrapLines(
+        ctx,
+        "借受人は、貸主（上記宛先）より下記の物品・金銭を確かに借り受けました。本書の記載条項および注意事項を遵守し、所定の期日および方法に従い遅滞なく返却・返済することを確約いたします。",
+        innerW
+      );
+      for (const line of leadLines) {
+        ctx.fillText(line, padX, y);
+        y += 29;
+      }
+
+      y += 12;
+      const rows = [
+        ["借物", els.itemDesc.value.trim() || "-"],
+        ["元金・評価額", `金 ${Number(els.principal.value || 0).toLocaleString("ja-JP")} 円`],
+        ["利息", els.interest.value.trim() || "-"],
+        ["返済・返却開始日", formatDateJP(els.startDate.value)],
+        ["最終返済・返却期日", formatDateJP(els.dueDate.value)],
+        ["返済条件", els.repaymentTerms.value],
+        ["その他", els.otherNotes.value.trim() || "-"]
+      ];
+      const labelW = 220;
+      ctx.font = '17px "Yu Mincho", serif';
+      for (const [label, val] of rows) {
+        const valLines = wrapLines(ctx, val, innerW - labelW - 28);
+        const rowH = Math.max(44, valLines.length * 26 + 18);
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fillRect(padX, y, labelW, rowH);
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(padX, y, labelW, rowH);
+        ctx.strokeRect(padX + labelW, y, innerW - labelW, rowH);
+
+        ctx.fillStyle = "#111827";
+        ctx.font = 'bold 17px "Yu Mincho", serif';
+        ctx.fillText(label, padX + 14, y + 28);
+
+        ctx.font = '17px "Yu Mincho", serif';
+        valLines.forEach((l, i) => {
+          ctx.fillText(l, padX + labelW + 14, y + 28 + i * 26);
+        });
+        y += rowH;
+      }
+
+      y += 24;
+      const clauseLines = [
+        ...wrapLines(ctx, `1. ${els.notes.value.trim() || "-"}`, innerW - 36),
+        ...wrapLines(ctx, "2. 借受人は、貸主の事前の承諾なく、借物を第三者へ転貸・譲渡・担保供与してはならない。", innerW - 36),
+        ...wrapLines(ctx, "3. 本契約に関して紛争が生じた場合は、貸主の住所地を管轄する裁判所を第一審の専属的合意管轄裁判所とする。", innerW - 36)
+      ];
+      const clauseH = clauseLines.length * 24 + 54;
+      ctx.fillStyle = "#fafafa";
+      ctx.fillRect(padX, y, innerW, clauseH);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.strokeRect(padX, y, innerW, clauseH);
+      ctx.fillStyle = "#111827";
+      ctx.font = 'bold 16px "Yu Mincho", serif';
+      ctx.fillText("注意事項および遵守条項", padX + 16, y + 26);
+      ctx.font = '15px "Yu Mincho", serif';
+      clauseLines.forEach((l, i) => {
+        ctx.fillText(l, padX + 18, y + 52 + i * 24);
+      });
+      y += clauseH + 26;
+
+      const boxGap = 24;
+      const boxW = (innerW - boxGap) / 2;
+      const boxH = 185;
+      const sigs = [
+        {
+          title: "借受人",
+          addr: els.borrowerAddr.value.trim(),
+          name: els.borrowerName.value.trim(),
+          x: padX
+        },
+        {
+          title: "連帯保証人",
+          addr: els.guarantorAddr.value.trim(),
+          name: els.guarantorName.value.trim(),
+          x: padX + boxW + boxGap
+        }
+      ];
+
+      for (const s of sigs) {
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(s.x, y, boxW, boxH);
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fillRect(s.x + 14, y + 12, 110, 28);
+        ctx.fillStyle = "#111827";
+        ctx.font = 'bold 15px "Yu Mincho", serif';
+        ctx.fillText(s.title, s.x + 24, y + 31);
+
+        ctx.font = '16px "Yu Mincho", serif';
+        ctx.fillText(`住所：${s.addr}`, s.x + 16, y + 74);
+        ctx.fillText(`氏名：${s.name}`, s.x + 16, y + 114);
+
+        drawHankoCanvas(ctx, s.x + boxW - 56, y + boxH - 52, s.name);
+      }
+
+      y += boxH + 34;
+      ctx.fillStyle = "#475569";
+      ctx.font = '14px "Yu Mincho", serif';
+      ctx.textAlign = "right";
+      ctx.fillText(`電子同意確認：同意済 ／ 発行システム記録ID：${currentDocId}`, width - padX, y);
+
+      const url = canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${currentDocId}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
 
     Object.values(els).forEach((el) => {
@@ -674,28 +882,25 @@
       }
     });
 
-    els.printBtn.addEventListener("click", () => {
-      window.print();
-    });
+    els.downloadPngBtn.addEventListener("click", downloadContractPng);
+    els.printBtn.addEventListener("click", () => window.print());
 
     els.resetBtn.addEventListener("click", () => {
       els.lenderName.value = "";
       els.itemDesc.value = "";
-      els.principal.value = "0";
-      els.interest.value = "無利息";
+      els.principal.value = "";
+      els.interest.value = "";
       els.startDate.value = todayIso;
       els.dueDate.value = "";
       els.repaymentTerms.value = "期日一括返却・返済";
+      els.notes.value = "";
       els.otherNotes.value = "";
       els.borrowerName.value = "";
       els.borrowerAddr.value = "";
       els.guarantorName.value = "";
       els.guarantorAddr.value = "";
       els.agreeCheck.checked = false;
-      const nextId = generateDocId();
-      document.getElementById("docId").textContent = nextId;
-      document.getElementById("headerDocId").textContent = nextId;
-      document.getElementById("pvFooterId").textContent = nextId;
+      applyDocId(generateDocId());
       updatePreview();
     });
 
